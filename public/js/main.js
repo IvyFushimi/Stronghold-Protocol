@@ -1,3 +1,6 @@
+import { sheetMode } from './ui/sheetMode.js';
+import { SheetPage } from './ui/sheetChrome.js';
+import { SheetTitle, SheetLobby, SheetRoom } from './screens/sheetLobby.js';
 // Client entry: boot (fonts, identity, socket), net → store wiring, router, global overlays.
 //
 // Router (derived from the store, no URL routes):
@@ -356,8 +359,8 @@ function warmGameData() {
   const go = () => {
     const room = store.get().room;
     if (room?.content?.vanilla === false) return;
-    if (typeof room?.version === 'string') { data.load('assets').then(() => preloadBootArt(), () => {}); return; }
-    data.loadAll(GAME_FILES).then(() => preloadBootArt(), () => {});
+    if (typeof room?.version === 'string') { data.load('assets').then(() => { if (!sheetMode) preloadBootArt(); }, () => {}); return; }
+    data.loadAll(GAME_FILES).then(() => { if (!sheetMode) preloadBootArt(); }, () => {});
   };
   if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(go, { timeout: 2500 });
   else setTimeout(go, 600);
@@ -366,6 +369,7 @@ function warmGameData() {
 // ---- UI chrome (the connection banner lives in ui/connBanner.js) -----------------------------------
 
 function ScreenCrashed({ error, reset }) {
+  if (sheetMode) return html`<${SheetPage} title=${t('界面发生错误')} note=${String(error?.message || error).slice(0, 200)} tools=${html`<button onClick=${reset}>${t('重新加载界面')}</button>`} />`;
   return html`<div class="screen crash">
     <div class="crash__box brackets">
       <${MicroLabel} tone="mint">SYSTEM FAULT<//>
@@ -385,7 +389,7 @@ function App() {
   useScreenWakeLock(combatActive || (fullscreenWakeLock && fullscreenActive));
   useLang(); // a language switch re-renders the whole tree in place
   const [error, resetError] = useErrorBoundary((err) => console.error('[ui] screen crashed', err));
-  const Screen = SCREENS[route] || LobbyScreen;
+  const Screen = (sheetMode ? { title: SheetTitle, lobby: SheetLobby, room: SheetRoom, game: GameScreen } : SCREENS)[route] || LobbyScreen;
   // the backdrop comes after the screen (its z-index keeps it under): theme.css hides it under a screen that paints all of
   // itself with a sibling rule (§37.413)
   return html`<div class="app-root">
@@ -395,13 +399,13 @@ function App() {
     <${ConnectionBanner} />
     <${ToastHost} />
     <${UiHosts} />
-    <${GuideHost} />
-    <${ReleaseNotesHost} />
     <${LoadoutHost} />
+    ${!sheetMode ? html`<${GuideHost} />
+    <${ReleaseNotesHost} />
     <${LobbyPluginHost} />
     <${StatsHost} />
     <${ThemeScreenHost} />
-    <${VoteOverOverlays} />
+    <${VoteOverOverlays} />` : null}
   </div>`;
 }
 
@@ -505,7 +509,7 @@ async function boot() {
     audio.setSeason(musicSeason(store.get(), manifest));
   });
   // 自定义大厅背景与音乐 (ui/lobbyMedia.js): the player's own files of this browser, the music from the title on
-  installLobbyMedia();
+  if (!sheetMode) installLobbyMedia();
   data.load('assets').catch(() => {});
   // Warm the data cache in the background (missing files are tolerated).
   data.loadAll('config').catch(() => {});

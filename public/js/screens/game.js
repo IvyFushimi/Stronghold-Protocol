@@ -1,4 +1,8 @@
 import { AiTakeoverPanel } from '../ui/aiTakeover.js';
+import { sheetMode } from '../ui/sheetMode.js';
+import { SheetMatch } from './sheet.js';
+import { SheetSetup, SheetResult, SheetLoading } from './sheetFlow.js';
+import { SheetRecovery } from '../ui/sheetChoices.js';
 // Game screen — every in-match screen, dispatched by m.public.phase (DESIGN §10):
 //   INFO_CHECK → Briefing (screens/briefing.js), BAND_DRAFT → Band draft (screens/bandDraft.js),
 //   CUSTOM_CHECK → 选择自编 (screens/diyCheck.js),
@@ -199,6 +203,7 @@ export const BOOT_MIN_MS = 2300;
 /** Router for the in-match screens. */
 export function GameScreen() {
   const pub = useStore((s) => s.match.public);
+  const sheetSolo = useStore((s) => s.room?.mode === 'solo' || String(s.match.public?.modeId || '').includes('single'));
   const hasResult = useStore((s) => !!s.match.result);
   const ended = useStore((s) => !!s.room && !s.room.inMatch && !!s.match.public);
   const away = useStore((s) => s.away, Object.is, awayStore);
@@ -212,7 +217,7 @@ export function GameScreen() {
   const versionReady = !version || versionState === 'ready';
   const voteRoom = useStore((s) => (s.room?.versionVote && !s.room.inMatch ? s.room : null));
   // 协议启动！'s official sprites (ui/protocolBoot.js), fetched while the briefing and the band draft run
-  useEffect(() => { if (gd.ready) preloadBootArt(); }, [gd.ready]);
+  useEffect(() => { if (gd.ready && !sheetMode) preloadBootArt(); }, [gd.ready]);
   // 已选定策略 (PR #643, the event's draft end, video 7:36–7:44): once the draft is over the screen stays DRAFT_HOLD_MS on
   // 策略选择完成 · 正在进入模拟… with the pick, from the last draft snapshot (m.public.draft is gone after BAND_DRAFT),
   // then 协议启动！ — both inside BATTLE_CHECK's official 3 s (see DRAFT_HOLD_MS). The hold is only into 协议启动, not
@@ -241,18 +246,24 @@ export function GameScreen() {
     return () => { delete el.dataset.spMatch; };
   }, []);
   if (!pub || !gd.ready || !versionReady) {
+    if (sheetMode && sheetSolo) return html`<${SheetLoading} message=${versionState === 'failed' ? t('版本数据未能通过校验，请刷新页面重试') : t('正在载入模拟数据…')} />`;
     return html`<div class="screen gload">
       <${Spinner} size="lg" label=${pub ? 'LOADING DATA' : 'ENTERING SIMULATION'} />
       <p class="t-lo">${versionState === 'failed' && version ? t('版本数据未能通过校验，请刷新页面重试') : pub ? t('正在载入模拟数据…') : t('正在进入模拟…')}</p>
     </div>`;
   }
   const mode = phaseMode(pub.phase);
+  if (sheetMode && sheetSolo) {
+    if (hasResult || mode === 'result') return html`<${SheetResult} />`;
+    if (['briefing', 'draft', 'diy'].includes(mode)) return html`<${SheetSetup} key=${mode} mode=${mode} />`;
+    return html`<${SheetMatch} />${away || autoplay || ended ? html`<${SheetRecovery} ended=${ended} />` : null}`;
+  }
   let body;
   if (hasResult || mode === 'result') body = html`<${ResultScreen} />`;
   else if (mode === 'briefing') body = html`<${BriefingScreen} />`;
   else if (mode === 'diy') body = html`<${DiyCheckScreen} />`;
   else if (mode === 'draft' || held) body = html`<${BandDraftScreen} held=${held} />`;
-  else body = html`<${MatchScreen} />`;
+  else body = sheetMode && sheetSolo ? html`<${SheetMatch} />` : html`<${MatchScreen} />`;
   return html`${body}
     ${voteRoom && (hasResult || mode === 'result') ? html`<${VersionVote} room=${voteRoom} class="vervote--float" />` : null}
     ${(away || autoplay) && !hasResult && mode !== 'result' && !ended ? html`<${AwayOverlay} />` : null}

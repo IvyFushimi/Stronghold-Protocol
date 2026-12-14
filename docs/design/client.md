@@ -1617,3 +1617,14 @@ The button and shortcut permit Ready with pending overflow after a confirmation 
 will be destroyed on battle entry; summons return next prep. Funds and unused-command reminders share the same
 dialog. Muting the command reminder never suppresses the overflow warning. Source: official multiplayer Ultimate
 screenshots supplied 2026-11-27.
+
+### Spreadsheet presentation (local opt-in)
+
+The opt-in URL `?ui=sheet` uses a plain office workbook throughout the solo flow: entry, lobby, room,
+initial parameters, strategy and custom personnel selection, live battle, choices and final results.
+`sheetBoot.js` applies the office loading state before the first body paint. `sheetChrome.js` supplies the
+workbook frame and accessible dialogs; `sheetLobby.js`, `sheetFlow.js`, `sheetChoices.js` and `sheet.js`
+consume existing stores, data, intents, placement validation and battle snapshots. No economic or simulation
+rules change. Multiple units sharing one tile remain visible. The screen updates at 4 Hz while simulation
+retains its original tick rate. Per-page mute does not write saved sound settings. Co-op keeps its original
+in-match view. Entry, controls and verification are documented in [SHEET_MODE.md](../SHEET_MODE.md).

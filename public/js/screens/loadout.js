@@ -1,3 +1,5 @@
+import { SheetLoadout } from '../ui/sheetLoadout.js';
+import { sheetMode } from '../ui/sheetMode.js';
 // 干员调配 (Operator loadout, DESIGN §16): choose the equipped skill of every chess and the module of its elite before a
 // match (official rule: "开始游戏前无法调整干员的等级，但可调整其所携带的技能和模组"). A full-screen overlay opened
 // from the lobby, the room and the briefing (INFO_CHECK) — `openLoadout(from)` / <LoadoutButton/>; <LoadoutHost/> is
@@ -1265,7 +1267,7 @@ export function LoadoutHost() {
     wasInMatch.current = inMatch;
   }, [phase, inMatch, st.open, ready]);
   if (!st.open) return null;
-  return html`<${LoadoutScreen} st=${st} />`;
+  return sheetMode ? html`<${SheetLoadout} st=${st} />` : html`<${LoadoutScreen} st=${st} />`;
 }
 
 /**

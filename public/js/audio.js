@@ -933,6 +933,8 @@ export class AudioManager {
    * @param {{ bgm?: number, sfx?: number, voice?: number, muted?: boolean }} v
    */
   setVolumes(v) {
+    // Sheet mode is silent for this page only, without changing the saved preference.
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ui') === 'sheet') v = { ...v, muted: true };
     const n = (x, d) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : d);
     const wasSilent = this.bgmSilent;
     this.volumes = {
